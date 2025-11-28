@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>🧠 Giám sát thi - AI Proctor</title>
+  <style>
+    body { font-family: Arial; background:#f6f8fa; padding:20px; }
+    .wrap { max-width:950px; margin:auto; text-align:center; }
+    img { border-radius:8px; width:420px; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+    #status { font-weight:600; margin-top:12px; font-size:18px; }
+    .ok { color:green; } .warn { color:orange } .bad { color:red }
+    #notes { margin-top:10px; font-size:15px; text-align:left; display:inline-block; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h2>🧠 Giám sát thi — AI Proctor (Thời gian thực)</h2>
+  <img id="lastFrame" src="/violations/latest.jpg" alt="Luồng ảnh" />
+  <div id="status" class="ok">✅ Đang chờ dữ liệu...</div>
+  <div id="notes"></div>
+</div>
+
+<script>
+let isActive=false;
+async function pollData(){
+ if(!isActive)return;
+ try{
+   const res=await fetch("/violations/latest.json?ts="+Date.now());
+   const data=await res.json();
+   updateView(data);
+   document.getElementById("lastFrame").src="/violations/latest.jpg?ts="+Date.now();
+ }catch(e){console.error(e);}
+ setTimeout(pollData,1500);
+}
+function updateView(data){
+ const status=document.getElementById("status");
+ const notes=document.getElementById("notes");
+ if(!data)return;
+ if(data.error){status.className="bad";status.innerText="❌ "+data.error;notes.innerHTML="";return;}
+ const lines=data.notes||[];
+ if(data.thi_ho) lines.unshift("🚨 Nghi thi hộ (khuôn mặt không trùng avatar)");
+ if(lines.length>0){status.className="warn";status.innerText="⚠️ Phát hiện vi phạm ("+lines.length+")";notes.innerHTML="<ul>"+lines.map(l=>`<li>${l}</li>`).join("")+"</ul>";}
+ else{status.className="ok";status.innerText="✅ Bình thường";notes.innerHTML="";}
+}
+window.addEventListener("DOMContentLoaded",async()=>{
+ const res=await fetch("/violations/latest.json");
+ if(res.ok){const d=await res.json();if(d&&!d.message&&!d.error){isActive=true;updateView(d);pollData();}}
+});
+</script>
+</body>
+</html>
